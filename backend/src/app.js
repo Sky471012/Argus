@@ -4,6 +4,10 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const { ApiError, notFound, payloadTooLarge } = require('./lib/errors');
+const { createAuthRouter } = require('./routes/auth');
+const { createOrgRouter } = require('./routes/org');
+const { createUserRouter } = require('./routes/users');
+const { createAuditRouter } = require('./routes/audit');
 
 function requestLogger(logger) {
   return (req, res, next) => {
@@ -67,7 +71,10 @@ function createApp({ env, logger, db }) {
 
   app.get('/api/health', healthHandler(db));
 
-  // Phase 2+: app.use('/api/auth', ...), '/api/devices', '/api/telemetry', ...
+  app.use('/api/auth', createAuthRouter({ env, logger }));
+  app.use('/api/org', createOrgRouter({ env, logger }));
+  app.use('/api/users', createUserRouter({ env, logger }));
+  app.use('/api/audit-logs', createAuditRouter({ env, logger }));
 
   app.use((req, res, next) => next(notFound(`No route for ${req.method} ${req.path}`)));
 

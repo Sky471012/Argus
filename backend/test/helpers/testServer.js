@@ -1,5 +1,6 @@
 'use strict';
 
+const mongoose = require('mongoose');
 const { createApp } = require('../../src/app');
 const { createLogger } = require('../../src/lib/logger');
 const { loadEnv } = require('../../src/config/env');
@@ -17,6 +18,28 @@ function makeTestEnv(overrides = {}) {
     corsOrigins: ['http://localhost:5173'],
     isProduction: false,
     isTest: true,
+    rateLimitWindowMs: 60000,
+    rateLimitAuthMax: 1000,
+    rateLimitEnrollMax: 1000,
+    rateLimitIngestMax: 10000,
+    enrollTokenTtlMin: 10,
+    deviceClockSkewSec: 300,
+    jobMaxAttempts: 5,
+    workerPollMs: 1000,
+    workerLeaseSec: 60,
+    workerBatchSize: 10,
+    metricsRetentionDays: 14,
+    processEventRetentionDays: 30,
+    auditRetentionDays: 180,
+    detectHighCpuPct: 90,
+    detectHighCpuSustainedMin: 5,
+    detectHighMemPct: 90,
+    detectAnomalyZscore: 3,
+    aiBaseUrl: 'https://example.invalid/v1',
+    aiApiKey: '',
+    aiModel: 'test-model',
+    aiTimeoutMs: 1000,
+    aiEnabled: false,
     ...overrides,
   };
 }
@@ -29,7 +52,55 @@ function fakeDb(connected = false) {
   return { isConnected: () => connected };
 }
 
-/** Boots the Express app on an ephemeral port for HTTP-level tests. */
+const dbConnections = new Map();
+
+/**
+ * Connects mongoose to an isolated database for a test file.
+ * Uses one connection per db name so parallel test files never collide.
+ */
+async function connectTestDb(name) {
+  if (dbConnections.has(name)) return dbConnections.get(name);
+  const uri = process.env.TEST_MONGO_URI || 'mongodb://127.0.0.1:27017';
+  await mongoose.connect(uri, { dbName: name, serverSelectionTimeoutMS: 4000 });
+  dbConnections.set(name, mongoose.connection);
+  return mongoose.connection;
+}
+
+async function dropTestDb(name) {
+  const conn = dbConnections.get(name);
+  if (!conn) return;
+  await conn.dropDatabase();
+}
+
+async function closeTestDbs() {
+  for (const conn of dbConnections.values()) {
+    if (conn.readyState === 1) await conn.dropDatabase();
+  }
+  dbConnections.clear();
+  if (mongoose.connection.readyState === 1) await mongoose.disconnect();
+}
+
+/**
+ * Boots the real app (with routes) against a connected test database.
+ */
+async function startApiServer({ env = makeTestEnv(), logger = silentLogger() } = {}) {
+  const db = require('../../src/config/db');
+  const app = createApp({ env, logger, db });
+  const server = await new Promise((resolve, reject) => {
+    const s = app.listen(0, '127.0.0.1', () => resolve(s));
+    s.once('error', reject);
+  });
+  const baseUrl = `http://127.0.0.1:${server.address().port}`;
+  return {
+    server,
+    baseUrl,
+    async close() {
+      await new Promise((resolve) => server.close(resolve));
+    },
+  };
+}
+
+/** Boots the Express app without a database (for pure HTTP tests). */
 async function startTestServer({ env = makeTestEnv(), db = fakeDb(false), logger = silentLogger() } = {}) {
   const app = createApp({ env, logger, db });
   const server = await new Promise((resolve, reject) => {
@@ -46,4 +117,35 @@ async function startTestServer({ env = makeTestEnv(), db = fakeDb(false), logger
   };
 }
 
-module.exports = { startTestServer, makeTestEnv, fakeDb, TEST_SECRET, loadEnv };
+async function jsonFetch(baseUrl, path, { method = 'GET', token, body, headers = {} } = {}) {
+  const res = await fetch(baseUrl + path, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...headers,
+    },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  });
+  let parsed = null;
+  try {
+    parsed = await res.json();
+  } catch {
+    /* no body */
+  }
+  return { status: res.status, body: parsed };
+}
+
+module.exports = {
+  TEST_SECRET,
+  makeTestEnv,
+  silentLogger,
+  fakeDb,
+  connectTestDb,
+  dropTestDb,
+  closeTestDbs,
+  startApiServer,
+  startTestServer,
+  jsonFetch,
+  loadEnv,
+};
