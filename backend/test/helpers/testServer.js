@@ -62,6 +62,9 @@ async function connectTestDb(name) {
   if (dbConnections.has(name)) return dbConnections.get(name);
   const uri = process.env.TEST_MONGO_URI || 'mongodb://127.0.0.1:27017';
   await mongoose.connect(uri, { dbName: name, serverSelectionTimeoutMS: 4000 });
+  // Unique/TTL indexes must exist before tests rely on them for atomicity.
+  const { ensureIndexes } = require('../../src/config/indexes');
+  await ensureIndexes();
   dbConnections.set(name, mongoose.connection);
   return mongoose.connection;
 }
@@ -70,6 +73,10 @@ async function dropTestDb(name) {
   const conn = dbConnections.get(name);
   if (!conn) return;
   await conn.dropDatabase();
+  // dropDatabase removes every index — rebuild them so tests that rely on
+  // unique/TTL atomicity (nonce replay, single-use tokens) keep working.
+  const { ensureIndexes } = require('../../src/config/indexes');
+  await ensureIndexes();
 }
 
 async function closeTestDbs() {

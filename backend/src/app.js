@@ -8,6 +8,9 @@ const { createAuthRouter } = require('./routes/auth');
 const { createOrgRouter } = require('./routes/org');
 const { createUserRouter } = require('./routes/users');
 const { createAuditRouter } = require('./routes/audit');
+const { createEnrollmentRouter } = require('./routes/enrollments');
+const { createAgentRouter } = require('./routes/agent');
+const { createDeviceRouter } = require('./routes/devices');
 
 function requestLogger(logger) {
   return (req, res, next) => {
@@ -66,7 +69,16 @@ function createApp({ env, logger, db }) {
   app.disable('x-powered-by');
   app.use(helmet());
   app.use(cors(corsOptions(env)));
-  app.use(express.json({ limit: '64kb' }));
+  // verify keeps the raw bytes so device signatures can be checked over
+  // exactly what was transmitted (JSON parsing would otherwise re-serialize).
+  app.use(
+    express.json({
+      limit: '64kb',
+      verify: (req, res, buf) => {
+        req.rawBody = buf;
+      },
+    })
+  );
   app.use(requestLogger(logger));
 
   app.get('/api/health', healthHandler(db));
@@ -75,6 +87,9 @@ function createApp({ env, logger, db }) {
   app.use('/api/org', createOrgRouter({ env, logger }));
   app.use('/api/users', createUserRouter({ env, logger }));
   app.use('/api/audit-logs', createAuditRouter({ env, logger }));
+  app.use('/api/enrollments', createEnrollmentRouter({ env, logger }));
+  app.use('/api/agent', createAgentRouter({ env, logger }));
+  app.use('/api/devices', createDeviceRouter({ env, logger }));
 
   app.use((req, res, next) => next(notFound(`No route for ${req.method} ${req.path}`)));
 

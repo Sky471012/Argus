@@ -21,6 +21,12 @@ async function main() {
   await connect(env.mongoUri);
   logger.info('database ready');
 
+  // Wait for unique/TTL indexes: nonce replay protection and single-use
+  // enrollment tokens depend on them being in place.
+  const { ensureIndexes } = require('./config/indexes');
+  await ensureIndexes();
+  logger.info('indexes ready');
+
   const db = require('./config/db');
   const app = createApp({ env, logger, db });
   const server = http.createServer(app);
