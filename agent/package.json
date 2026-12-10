@@ -1,0 +1,18 @@
+{
+  "name": "argus-agent",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Argus endpoint agent for Windows (and other OS) — enrollment, heartbeat, metrics collection",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js run",
+    "test": "node --test",
+    "check": "node --check src/index.js && node --check src/agent.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@primno/dpapi": "^2.0.1"
+  }
+}
