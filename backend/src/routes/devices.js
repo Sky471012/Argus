@@ -6,6 +6,9 @@ const { asyncHandler, notFound, badRequest, conflict } = require('../lib/errors'
 const { validate, rules } = require('../lib/validate');
 const { authenticate, requireRole } = require('../middleware/auth');
 const Device = require('../models/Device');
+const Metric = require('../models/Metric');
+const ProcessEvent = require('../models/ProcessEvent');
+const SystemProfile = require('../models/SystemProfile');
 const audit = require('../services/auditService');
 
 const TRANSITION_ERROR = 'INVALID_STATUS_TRANSITION';
@@ -201,6 +204,96 @@ function createDeviceRouter({ env }) {
       }
 
       res.json({ device: deviceView(device) });
+    })
+  );
+
+  /** Loads a device scoped to the caller's org — shared by the read APIs. */
+  async function loadDevice(req) {
+    if (!mongoose.isValidObjectId(req.params.id)) throw badRequest('VALIDATION_ERROR', 'Invalid device id');
+    const device = await Device.findOne({ _id: req.params.id, orgId: req.orgId }).lean();
+    if (!device) throw notFound('Device not found');
+    return device;
+  }
+
+  function parseDateParam(value, field) {
+    if (value === undefined) return undefined;
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) throw badRequest('VALIDATION_ERROR', `${field} must be an ISO-8601 date`);
+    return d;
+  }
+
+  function parseLimit(value, { def, max }) {
+    if (value === undefined) return def;
+    const n = Number(value);
+    if (!Number.isInteger(n) || n < 1 || n > max) {
+      throw badRequest('VALIDATION_ERROR', `limit must be an integer between 1 and ${max}`);
+    }
+    return n;
+  }
+
+  /** Time-ordered metric points, newest first. */
+  router.get(
+    '/:id/metrics',
+    auth,
+    requireRole('admin', 'analyst'),
+    asyncHandler(async (req, res) => {
+      const device = await loadDevice(req);
+      const filter = { orgId: req.orgId, deviceId: device._id };
+
+      const from = parseDateParam(req.query.from, 'from');
+      const to = parseDateParam(req.query.to, 'to');
+      if (from || to) {
+        filter.at = {};
+        if (from) filter.at.$gte = from;
+        if (to) filter.at.$lte = to;
+      }
+
+      const limit = parseLimit(req.query.limit, { def: 200, max: 1000 });
+      const points = await Metric.find(filter).sort({ at: -1 }).limit(limit).lean();
+
+      res.json({
+        deviceId: String(device._id),
+        points: points.map((p) => ({
+          at: p.at,
+          cpuPct: p.cpuPct,
+          memUsedPct: p.memUsedPct,
+          memUsedBytes: p.memUsedBytes,
+          memTotalBytes: p.memTotalBytes,
+        })),
+      });
+    })
+  );
+
+  /** Recent process snapshots, newest first. */
+  router.get(
+    '/:id/processes',
+    auth,
+    requireRole('admin', 'analyst'),
+    asyncHandler(async (req, res) => {
+      const device = await loadDevice(req);
+      const limit = parseLimit(req.query.limit, { def: 20, max: 100 });
+      const snapshots = await ProcessEvent.find({ orgId: req.orgId, deviceId: device._id })
+        .sort({ at: -1 })
+        .limit(limit)
+        .lean();
+
+      res.json({
+        deviceId: String(device._id),
+        snapshots: snapshots.map((s) => ({ at: s.at, count: s.count, processes: s.processes })),
+      });
+    })
+  );
+
+  /** Latest static system profile for the device. */
+  router.get(
+    '/:id/system',
+    auth,
+    requireRole('admin', 'analyst'),
+    asyncHandler(async (req, res) => {
+      const device = await loadDevice(req);
+      const doc = await SystemProfile.findOne({ orgId: req.orgId, deviceId: device._id }).lean();
+      if (!doc) throw notFound('System profile not yet reported');
+      res.json({ deviceId: String(device._id), updatedAt: doc.updatedAt, profile: doc.profile });
     })
   );
 

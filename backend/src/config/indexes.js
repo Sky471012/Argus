@@ -13,6 +13,10 @@ async function ensureIndexes() {
     require('../models/Device').init(),
     require('../models/EnrollmentToken').init(),
     require('../models/DeviceNonce').init(),
+    require('../models/Job').init(),
+    require('../models/Metric').init(),
+    require('../models/ProcessEvent').init(),
+    require('../models/SystemProfile').init(),
   ]);
 }
 

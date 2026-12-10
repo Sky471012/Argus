@@ -55,6 +55,8 @@ function createLogger({ level = 'info', pretty = false } = {}) {
         info: wrap(logger.info),
         warn: wrap(logger.warn),
         error: wrap(logger.error),
+        // Chainable: child of a child merges bindings (server → worker, …).
+        child: (more) => logger.child({ ...base, ...redact(more) }),
       };
     },
   };

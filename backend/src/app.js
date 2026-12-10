@@ -71,12 +71,17 @@ function createApp({ env, logger, db }) {
   app.use(cors(corsOptions(env)));
   // verify keeps the raw bytes so device signatures can be checked over
   // exactly what was transmitted (JSON parsing would otherwise re-serialize).
+  const captureRaw = (req, res, buf) => {
+    req.rawBody = buf;
+  };
+  // Telemetry batches carry a full process list — allow a larger body just
+  // for that path. Mounted before the global parser so it wins; body-parser
+  // skips anything already parsed.
+  app.use('/api/agent/telemetry', express.json({ limit: '512kb', verify: captureRaw }));
   app.use(
     express.json({
       limit: '64kb',
-      verify: (req, res, buf) => {
-        req.rawBody = buf;
-      },
+      verify: captureRaw,
     })
   );
   app.use(requestLogger(logger));

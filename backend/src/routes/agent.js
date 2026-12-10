@@ -13,6 +13,60 @@ const {
 const Device = require('../models/Device');
 const EnrollmentToken = require('../models/EnrollmentToken');
 const audit = require('../services/auditService');
+const { enqueue } = require('../queue/jobQueue');
+
+const TELEMETRY_TYPES = new Set(['metrics', 'processes', 'system']);
+const MAX_ITEMS_PER_BATCH = 100;
+
+/**
+ * Validates the agent's telemetry envelope by hand — the declarative
+ * validator in lib/validate.js does not cover nested arrays of objects.
+ *
+ * Shape: { agentTime?: integer, items: [{ type, collectedAt, data }] }
+ */
+function validateTelemetry(body) {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw badRequest('VALIDATION_ERROR', 'Request body must be a JSON object');
+  }
+
+  const errors = [];
+  if (body.agentTime !== undefined && !Number.isInteger(body.agentTime)) {
+    errors.push('agentTime must be an integer');
+  }
+
+  const items = body.items;
+  if (!Array.isArray(items) || items.length === 0) {
+    errors.push('items must be a non-empty array');
+  } else if (items.length > MAX_ITEMS_PER_BATCH) {
+    errors.push(`items must have at most ${MAX_ITEMS_PER_BATCH} entries`);
+  } else {
+    items.forEach((item, i) => {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) {
+        errors.push(`items[${i}] must be an object`);
+        return;
+      }
+      if (!TELEMETRY_TYPES.has(item.type)) {
+        errors.push(`items[${i}].type must be one of: ${[...TELEMETRY_TYPES].join(', ')}`);
+      }
+      if (typeof item.collectedAt !== 'string' || Number.isNaN(Date.parse(item.collectedAt))) {
+        errors.push(`items[${i}].collectedAt must be an ISO-8601 date string`);
+      }
+      if (!item.data || typeof item.data !== 'object' || Array.isArray(item.data)) {
+        errors.push(`items[${i}].data must be an object`);
+      }
+    });
+  }
+
+  if (errors.length) throw badRequest('VALIDATION_ERROR', 'Validation failed', errors);
+  return {
+    agentTime: body.agentTime ?? null,
+    items: items.map((item) => ({
+      type: item.type,
+      collectedAt: item.collectedAt,
+      data: item.data,
+    })),
+  };
+}
 
 /**
  * Device-facing (agent) endpoints. No user JWT — enrollment uses the
@@ -116,6 +170,30 @@ function createAgentRouter({ env }) {
         deviceId: req.device.id,
         status: req.device.status,
       });
+    })
+  );
+
+  /**
+   * Telemetry ingestion. Validates the envelope, then enqueues a job — the
+   * agent gets a fast 202 and the worker persists points asynchronously.
+   * orgId comes from the authenticated device record, never the body.
+   */
+  router.post(
+    '/telemetry',
+    ingestLimiter,
+    auth,
+    asyncHandler(async (req, res) => {
+      const { agentTime, items } = validateTelemetry(req.body);
+
+      const job = await enqueue({
+        type: 'ingest.batch',
+        orgId: req.orgId,
+        deviceId: req.device.id,
+        payload: { agentTime, items },
+        maxAttempts: env.jobMaxAttempts,
+      });
+
+      res.status(202).json({ ok: true, accepted: items.length, jobId: String(job._id) });
     })
   );
 

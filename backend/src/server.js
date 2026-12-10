@@ -31,6 +31,17 @@ async function main() {
   const app = createApp({ env, logger, db });
   const server = http.createServer(app);
 
+  // In-process job worker: drains ingestion jobs into metrics storage.
+  const { Worker } = require('./worker/worker');
+  const { makeHandlers } = require('./worker/handlers');
+  const worker = new Worker({
+    env,
+    logger: logger.child({ mod: 'worker' }),
+    handlers: makeHandlers({ env }),
+  });
+  worker.start();
+  logger.info('job worker started', { pollMs: env.workerPollMs });
+
   // Bound request/header times so slow or stuck clients cannot pin sockets.
   server.requestTimeout = 30000;
   server.headersTimeout = 15000;
@@ -50,6 +61,9 @@ async function main() {
     if (shuttingDown) return;
     shuttingDown = true;
     logger.info('shutting down', { reason });
+
+    // Stop claiming new jobs first; in-flight ticks finish on their own.
+    worker.stop();
 
     const force = setTimeout(() => {
       logger.error('shutdown timed out, forcing exit');

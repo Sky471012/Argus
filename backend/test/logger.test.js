@@ -57,3 +57,20 @@ test('child loggers merge bindings and still redact', () => {
   assert.equal(parsed.jwtSecret, '[redacted]');
   assert.equal(parsed.userId, 'u1');
 });
+
+test('child loggers are chainable — child of a child merges bindings', () => {
+  const lines = [];
+  const origOut = process.stdout.write;
+  process.stdout.write = (l) => lines.push(l);
+  try {
+    const root = createLogger({ level: 'info' });
+    const server = root.child({ mod: 'server' });
+    const worker = server.child({ mod: 'worker' });
+    worker.info('draining', { jobs: 3 });
+  } finally {
+    process.stdout.write = origOut;
+  }
+  const parsed = JSON.parse(lines[0]);
+  assert.equal(parsed.mod, 'worker', 'innermost binding wins');
+  assert.equal(parsed.jobs, 3);
+});
