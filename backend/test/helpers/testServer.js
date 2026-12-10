@@ -89,6 +89,7 @@ async function closeTestDbs() {
 
 /**
  * Boots the real app (with routes) against a connected test database.
+ * Also attaches Socket.IO so realtime tests exercise the real wiring.
  */
 async function startApiServer({ env = makeTestEnv(), logger = silentLogger() } = {}) {
   const db = require('../../src/config/db');
@@ -97,12 +98,16 @@ async function startApiServer({ env = makeTestEnv(), logger = silentLogger() } =
     const s = app.listen(0, '127.0.0.1', () => resolve(s));
     s.once('error', reject);
   });
+  const { attachSocket } = require('../../src/realtime/socket');
+  const realtime = attachSocket(server, { env, logger });
   const baseUrl = `http://127.0.0.1:${server.address().port}`;
   return {
     server,
     baseUrl,
+    realtime,
     async close() {
-      await new Promise((resolve) => server.close(resolve));
+      await realtime.close();
+      if (server.listening) await new Promise((resolve) => server.close(resolve));
     },
   };
 }

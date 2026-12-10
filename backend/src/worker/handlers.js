@@ -3,6 +3,7 @@
 const Metric = require('../models/Metric');
 const ProcessEvent = require('../models/ProcessEvent');
 const SystemProfile = require('../models/SystemProfile');
+const { publish } = require('../realtime/bus');
 
 const DAY_MS = 86_400_000;
 const MAX_PROCESSES_PER_SNAPSHOT = 500;
@@ -41,6 +42,7 @@ function makeHandlers({ env }) {
       const { items } = job.payload || {};
       const org = asObjectId(orgId);
       const device = asObjectId(deviceId);
+      const storedPoints = [];
 
       for (const item of items || []) {
         const at = new Date(item.collectedAt);
@@ -65,6 +67,7 @@ function makeHandlers({ env }) {
             },
             { upsert: true }
           );
+          storedPoints.push({ at: at.toISOString(), cpuPct, memUsedPct });
         } else if (item.type === 'processes') {
           const d = item.data || {};
           const processes = sanitizeProcesses(d.processes);
@@ -90,6 +93,10 @@ function makeHandlers({ env }) {
             { upsert: true }
           );
         }
+      }
+
+      if (storedPoints.length) {
+        publish('metrics:new', { orgId: String(orgId), deviceId: String(deviceId), points: storedPoints });
       }
     },
   };

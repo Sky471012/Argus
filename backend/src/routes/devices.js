@@ -10,6 +10,7 @@ const Metric = require('../models/Metric');
 const ProcessEvent = require('../models/ProcessEvent');
 const SystemProfile = require('../models/SystemProfile');
 const audit = require('../services/auditService');
+const { publish } = require('../realtime/bus');
 
 const TRANSITION_ERROR = 'INVALID_STATUS_TRANSITION';
 
@@ -92,6 +93,7 @@ function createDeviceRouter({ env }) {
       ip: req.ip,
     });
 
+    publish('device:changed', { orgId: req.orgId, device: deviceView(device) });
     res.json({ device: deviceView(device) });
   }
 
@@ -201,6 +203,8 @@ function createDeviceRouter({ env }) {
           metadata: { from },
           ip: req.ip,
         });
+
+        publish('device:changed', { orgId: req.orgId, device: deviceView(device) });
       }
 
       res.json({ device: deviceView(device) });

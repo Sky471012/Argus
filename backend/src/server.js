@@ -31,6 +31,11 @@ async function main() {
   const app = createApp({ env, logger, db });
   const server = http.createServer(app);
 
+  // Socket.IO for live dashboard updates; events fan out per-org rooms.
+  const { attachSocket } = require('./realtime/socket');
+  const realtime = attachSocket(server, { env, logger: logger.child({ mod: 'socket' }) });
+  logger.info('socket.io attached');
+
   // In-process job worker: drains ingestion jobs into metrics storage.
   const { Worker } = require('./worker/worker');
   const { makeHandlers } = require('./worker/handlers');
@@ -72,7 +77,9 @@ async function main() {
     if (force.unref) force.unref();
 
     try {
-      await new Promise((resolve) => server.close(resolve));
+      // io.close() disconnects live sockets and closes the HTTP server.
+      await realtime.close();
+      if (server.listening) await new Promise((resolve) => server.close(resolve));
       logger.info('http server closed');
     } catch (err) {
       logger.error('error closing http server', { err });

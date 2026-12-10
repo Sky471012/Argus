@@ -14,6 +14,7 @@ const Device = require('../models/Device');
 const EnrollmentToken = require('../models/EnrollmentToken');
 const audit = require('../services/auditService');
 const { enqueue } = require('../queue/jobQueue');
+const { publish } = require('../realtime/bus');
 
 const TELEMETRY_TYPES = new Set(['metrics', 'processes', 'system']);
 const MAX_ITEMS_PER_BATCH = 100;
@@ -164,6 +165,8 @@ function createAgentRouter({ env }) {
     ingestLimiter,
     auth,
     asyncHandler(async (req, res) => {
+      const lastSeenAt = new Date().toISOString();
+      publish('device:seen', { orgId: req.orgId, deviceId: req.device.id, lastSeenAt });
       res.json({
         ok: true,
         serverTime: new Date().toISOString(),
