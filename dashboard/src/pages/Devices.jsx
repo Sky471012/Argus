@@ -3,15 +3,8 @@ import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { connectSocket } from '../socket';
+import { formatSeen } from '../time';
 import StatusBadge from '../components/StatusBadge';
-
-function formatSeen(iso) {
-  if (!iso) return 'never';
-  const delta = Math.round((Date.now() - Date.parse(iso)) / 1000);
-  if (delta < 60) return `${delta}s ago`;
-  if (delta < 3600) return `${Math.floor(delta / 60)}m ago`;
-  return new Date(iso).toLocaleString();
-}
 
 export default function Devices() {
   const { user } = useAuth();

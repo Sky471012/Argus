@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { api } from '../api';
 import { connectSocket } from '../socket';
+import { formatSeen } from '../time';
 import Chart from '../components/Chart';
 import StatusBadge from '../components/StatusBadge';
 
@@ -13,6 +14,13 @@ export default function DeviceDetail() {
   const [profile, setProfile] = useState(null);
   const [error, setError] = useState(null);
   const [notFound, setNotFound] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+
+  // Tick so "Last seen" ages visibly (12s ago → 13s ago …) without any event.
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 5000);
+    return () => clearInterval(t);
+  }, []);
 
   const loadStatic = useCallback(() => {
     api(`/api/devices/${id}`)
@@ -101,8 +109,12 @@ export default function DeviceDetail() {
         </div>
         <div className="stat">
           <div className="label">Last seen</div>
-          <div className="value" style={{ fontSize: 14 }}>
-            {device.lastSeenAt ? new Date(device.lastSeenAt).toLocaleTimeString() : 'never'}
+          <div
+            className="value"
+            style={{ fontSize: 14 }}
+            title={device.lastSeenAt ? new Date(device.lastSeenAt).toLocaleString() : undefined}
+          >
+            {device.lastSeenAt ? formatSeen(device.lastSeenAt, now) : 'never'}
           </div>
         </div>
         <div className="stat">
@@ -137,7 +149,7 @@ export default function DeviceDetail() {
               <tbody>
                 {[...latestProc.processes]
                   .sort((a, b) => b.memBytes - a.memBytes)
-                  .slice(0, 12)
+                  .slice(0, 20)
                   .map((p) => (
                     <tr key={`${latestProc.at}-${p.pid}`}>
                       <td className="mono">{p.pid}</td>
