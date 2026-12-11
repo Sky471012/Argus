@@ -98,8 +98,8 @@ function loadEnv(raw) {
     problems.push(`JWT_SECRET must be at least ${minSecret} characters long`);
   }
   env.jwtExpiresIn = str(source, 'JWT_EXPIRES_IN', '1h');
-  if (!/^\d+[smhd]$/.test(env.jwtExpiresIn)) {
-    problems.push('JWT_EXPIRES_IN must look like 15m, 12h, 1d');
+  if (env.jwtExpiresIn !== 'never' && !/^\d+[smhd]$/.test(env.jwtExpiresIn)) {
+    problems.push('JWT_EXPIRES_IN must look like 15m, 12h, 1d, or never');
   }
 
   env.corsOrigins = list(source, 'CORS_ORIGINS', ['http://localhost:5173']);

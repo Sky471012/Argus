@@ -9,9 +9,13 @@ const { unauthorized } = require('./errors');
  * privilege changes and account disabling take effect immediately.
  */
 function signToken(env, user) {
-  return jwt.sign({ sub: String(user._id), orgId: String(user.orgId) }, env.jwtSecret, {
-    expiresIn: env.jwtExpiresIn,
-  });
+  const payload = { sub: String(user._id), orgId: String(user.orgId) };
+  // "never" omits the exp claim entirely → token is valid until the secret
+  // changes or the user is disabled (role/status are re-checked per request).
+  if (env.jwtExpiresIn === 'never') {
+    return jwt.sign(payload, env.jwtSecret);
+  }
+  return jwt.sign(payload, env.jwtSecret, { expiresIn: env.jwtExpiresIn });
 }
 
 function verifyToken(env, token) {
