@@ -6,6 +6,7 @@ import DeviceDetail from './pages/DeviceDetail';
 import Devices from './pages/Devices';
 import Enrollments from './pages/Enrollments';
 import Login from './pages/Login';
+import Register from './pages/Register';
 
 function RequireAuth({ children }) {
   const { user, ready } = useAuth();
@@ -19,6 +20,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
         <Route
           element={
             <RequireAuth>

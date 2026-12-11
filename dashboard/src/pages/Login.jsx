@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
+import PasswordInput from '../components/PasswordInput';
 
 export default function Login() {
   const { login, user } = useAuth();
@@ -45,10 +46,8 @@ export default function Login() {
         required
       />
       <label htmlFor="password">Password</label>
-      <input
+      <PasswordInput
         id="password"
-        className="input"
-        type="password"
         autoComplete="current-password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
@@ -60,6 +59,9 @@ export default function Login() {
         </button>
       </div>
       {error && <div className="error-box">{error}</div>}
+      <p className="muted" style={{ marginTop: 14 }}>
+        No account yet? <Link to="/register">Create one</Link>
+      </p>
     </form>
   );
 }

@@ -260,6 +260,33 @@ tr.clickable:hover td {
   border-color: var(--accent);
 }
 
+.pw-wrap {
+  position: relative;
+}
+
+.pw-wrap .input {
+  padding-right: 38px;
+}
+
+.pw-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  padding: 4px;
+  display: flex;
+  border-radius: 4px;
+  line-height: 0;
+}
+
+.pw-toggle:hover {
+  color: var(--text);
+}
+
 .form {
   max-width: 360px;
   margin: 60px auto;
