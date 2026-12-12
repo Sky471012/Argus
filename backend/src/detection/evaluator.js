@@ -39,8 +39,9 @@ async function resolveOfflineAlerts({ orgId, deviceId }) {
  * acceptable for a consecutive-sample counter.
  */
 class Evaluator {
-  constructor({ logger } = {}) {
+  constructor({ logger, investigator } = {}) {
     this.log = logger;
+    this.investigator = investigator || null;
     this._counters = new Map();
     this._offlineTimer = null;
   }
@@ -203,6 +204,9 @@ class Evaluator {
 
     publish('alert:new', { orgId: String(orgId), alert: alertView(alert) });
     if (this.log) this.log.info('alert raised', { alertId: String(alert._id), rule: rule.name, deviceName });
+    // AI investigation is fire-and-forget: a slow/absent model must never
+    // delay detection. schedule() no-ops when AI is not configured.
+    if (this.investigator) this.investigator.schedule(alert);
     return alert;
   }
 }

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { Fragment, useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { connectSocket } from '../socket';
 import { formatSeen } from '../time';
@@ -17,6 +17,8 @@ export default function Alerts() {
   const [severity, setSeverity] = useState('');
   const [error, setError] = useState(null);
   const [busyId, setBusyId] = useState(null);
+  const [expandedId, setExpandedId] = useState(null);
+  const [investigatingId, setInvestigatingId] = useState(null);
 
   const load = useCallback(() => {
     const params = new URLSearchParams({ limit: '100' });
@@ -52,6 +54,19 @@ export default function Alerts() {
       setError(err.message);
     } finally {
       setBusyId(null);
+    }
+  }
+
+  async function investigate(id) {
+    setInvestigatingId(id);
+    setError(null);
+    try {
+      const res = await api(`/api/alerts/${id}/investigate`, { method: 'POST' });
+      setItems((prev) => prev.map((a) => (a.id === id ? res.alert : a)));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setInvestigatingId(null);
     }
   }
 
@@ -98,44 +113,86 @@ export default function Alerts() {
           </thead>
           <tbody>
             {items.map((a) => (
-              <tr key={a.id}>
-                <td>
-                  <span className={severityClass(a.severity)}>{a.severity}</span>
-                </td>
-                <td>
-                  <strong>{a.ruleName}</strong>
-                  <div className="muted mono">{a.type}</div>
-                </td>
-                <td className="muted">{a.deviceName || '—'}</td>
-                <td className="muted">{a.message}</td>
-                <td className="mono">{a.count}</td>
-                <td className="muted" title={new Date(a.lastSeenAt).toLocaleString()}>
-                  {formatSeen(a.lastSeenAt)}
-                </td>
-                <td>
-                  <span className={`badge status-${a.status}`}>{a.status}</span>
-                </td>
-                <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                  {a.status === 'open' && (
-                    <button
-                      className="btn btn-small"
-                      disabled={busyId === a.id}
-                      onClick={() => transition(a.id, 'acknowledged')}
-                    >
-                      Acknowledge
-                    </button>
-                  )}
-                  {a.status !== 'resolved' && (
-                    <button
-                      className="btn btn-small btn-ghost"
-                      disabled={busyId === a.id}
-                      onClick={() => transition(a.id, 'resolved')}
-                    >
-                      Resolve
-                    </button>
-                  )}
-                </td>
-              </tr>
+              <Fragment key={a.id}>
+                <tr
+                  className="clickable"
+                  onClick={() => setExpandedId((prev) => (prev === a.id ? null : a.id))}
+                >
+                  <td>
+                    <span className={severityClass(a.severity)}>{a.severity}</span>
+                  </td>
+                  <td>
+                    <strong>{a.ruleName}</strong>
+                    <div className="muted mono">{a.type}</div>
+                  </td>
+                  <td className="muted">{a.deviceName || '—'}</td>
+                  <td className="muted">{a.message}</td>
+                  <td className="mono">{a.count}</td>
+                  <td className="muted" title={new Date(a.lastSeenAt).toLocaleString()}>
+                    {formatSeen(a.lastSeenAt)}
+                  </td>
+                  <td>
+                    <span className={`badge status-${a.status}`}>{a.status}</span>
+                  </td>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }} onClick={(e) => e.stopPropagation()}>
+                    {a.status === 'open' && (
+                      <button
+                        className="btn btn-small"
+                        disabled={busyId === a.id}
+                        onClick={() => transition(a.id, 'acknowledged')}
+                      >
+                        Acknowledge
+                      </button>
+                    )}
+                    {a.status !== 'resolved' && (
+                      <button
+                        className="btn btn-small btn-ghost"
+                        disabled={busyId === a.id}
+                        onClick={() => transition(a.id, 'resolved')}
+                      >
+                        Resolve
+                      </button>
+                    )}
+                  </td>
+                </tr>
+                {expandedId === a.id && (
+                  <tr className="detail-row">
+                    <td colSpan={8}>
+                      <div className="detail-grid">
+                        <div>
+                          <div className="detail-label">Evidence</div>
+                          <pre className="detail-pre">{JSON.stringify(a.evidence, null, 2)}</pre>
+                        </div>
+                        <div>
+                          <div className="detail-label">
+                            AI investigation
+                            {a.aiAnalyzedAt && (
+                              <span className="muted"> — {a.aiModel}, {new Date(a.aiAnalyzedAt).toLocaleString()}</span>
+                            )}
+                          </div>
+                          {a.aiSummary ? (
+                            <div className="ai-summary">{a.aiSummary}</div>
+                          ) : (
+                            <div className="muted">Not analyzed yet.</div>
+                          )}
+                          <button
+                            className="btn btn-small"
+                            style={{ marginTop: 8 }}
+                            disabled={investigatingId === a.id}
+                            onClick={() => investigate(a.id)}
+                          >
+                            {investigatingId === a.id
+                              ? 'Analyzing…'
+                              : a.aiSummary
+                                ? 'Re-analyze'
+                                : 'Investigate'}
+                          </button>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                )}
+              </Fragment>
             ))}
             {items.length === 0 && (
               <tr>

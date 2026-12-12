@@ -21,6 +21,7 @@ const ACTIONS = [
   'rule.deleted',
   'alert.acknowledged',
   'alert.resolved',
+  'alert.investigated',
 ];
 
 export default function Audit() {

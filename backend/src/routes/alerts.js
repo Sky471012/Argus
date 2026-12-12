@@ -5,18 +5,27 @@ const mongoose = require('mongoose');
 const { asyncHandler, notFound, badRequest, conflict } = require('../lib/errors');
 const { validate, rules } = require('../lib/validate');
 const { authenticate, requireRole } = require('../middleware/auth');
+const { makeLimiter } = require('../middleware/rateLimit');
 const Alert = require('../models/Alert');
 const audit = require('../services/auditService');
 const { publish } = require('../realtime/bus');
 const { alertView } = require('../detection/alertView');
+const { createInvestigator } = require('../detection/investigator');
+const { AiError } = require('../services/aiClient');
 
 const STATUSES = ['open', 'acknowledged', 'resolved'];
 const SEVERITIES = ['low', 'medium', 'high', 'critical'];
 const TYPES = ['threshold', 'process_match', 'device_offline'];
 
-function createAlertRouter({ env }) {
+function createAlertRouter({ env, logger }) {
   const router = express.Router();
   const auth = authenticate(env);
+  const investigator = createInvestigator({ env, logger });
+  const investigateLimiter = makeLimiter({
+    windowMs: env.rateLimitWindowMs,
+    max: 10,
+    name: 'investigate',
+  });
 
   router.get(
     '/',
@@ -144,6 +153,48 @@ function createAlertRouter({ env }) {
       const view = alertView(alert);
       publish('alert:updated', { orgId: String(req.orgId), alert: view });
       res.json({ alert: view });
+    })
+  );
+
+  /**
+   * Manual (re-)analysis: builds fresh context and asks the AI provider
+   * for an investigation note. Overwrites any previous note. analyst+.
+   */
+  router.post(
+    '/:id/investigate',
+    investigateLimiter,
+    auth,
+    requireRole('admin', 'analyst'),
+    asyncHandler(async (req, res) => {
+      if (!env.aiEnabled) {
+        throw badRequest('AI_DISABLED', 'AI analysis is not configured (set AI_API_KEY)');
+      }
+      if (!mongoose.isValidObjectId(req.params.id)) throw badRequest('VALIDATION_ERROR', 'Invalid alert id');
+      const alert = await Alert.findOne({ _id: req.params.id, orgId: req.orgId });
+      if (!alert) throw notFound('Alert not found');
+
+      try {
+        await investigator.investigate(alert);
+      } catch (err) {
+        if (err instanceof AiError) throw badRequest(err.code, err.message);
+        throw err;
+      }
+
+      await audit.record({
+        orgId: req.orgId,
+        actorType: 'user',
+        actorId: req.user.id,
+        actorName: req.user.email,
+        action: 'alert.investigated',
+        targetType: 'alert',
+        targetId: alert._id,
+        targetName: alert.title,
+        metadata: { model: alert.aiModel },
+        ip: req.ip,
+      });
+
+      // investigateAlert already published alert:updated.
+      res.json({ alert: alertView(alert) });
     })
   );
 

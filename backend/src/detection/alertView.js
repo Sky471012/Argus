@@ -22,6 +22,9 @@ function alertView(a) {
     resolvedBy: a.resolvedBy ? String(a.resolvedBy) : null,
     resolvedAt: a.resolvedAt || null,
     resolvedReason: a.resolvedReason || null,
+    aiSummary: a.aiSummary || null,
+    aiModel: a.aiModel || null,
+    aiAnalyzedAt: a.aiAnalyzedAt || null,
     createdAt: a.createdAt,
     updatedAt: a.updatedAt,
   };

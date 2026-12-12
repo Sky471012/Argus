@@ -34,6 +34,10 @@ const alertSchema = new mongoose.Schema(
     resolvedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User' },
     resolvedAt: { type: Date },
     resolvedReason: { type: String, maxlength: 200 },
+    // AI investigator output (Phase 8) — absent until analyzed.
+    aiSummary: { type: String, maxlength: 4000 },
+    aiModel: { type: String, maxlength: 100 },
+    aiAnalyzedAt: { type: Date },
   },
   { timestamps: true }
 );

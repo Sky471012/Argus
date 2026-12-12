@@ -40,7 +40,9 @@ async function main() {
   const { Worker } = require('./worker/worker');
   const { makeHandlers } = require('./worker/handlers');
   const { Evaluator } = require('./detection/evaluator');
-  const evaluator = new Evaluator({ logger: logger.child({ mod: 'detect' }) });
+  const { createInvestigator } = require('./detection/investigator');
+  const investigator = createInvestigator({ env, logger: logger.child({ mod: 'ai' }) });
+  const evaluator = new Evaluator({ logger: logger.child({ mod: 'detect' }), investigator });
   const worker = new Worker({
     env,
     logger: logger.child({ mod: 'worker' }),
