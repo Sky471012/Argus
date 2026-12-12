@@ -97,6 +97,9 @@ function loadEnv(raw) {
   if (env.jwtSecret.length < minSecret) {
     problems.push(`JWT_SECRET must be at least ${minSecret} characters long`);
   }
+  if (env.nodeEnv === 'production' && /change[-_ ]?me|placeholder|example/i.test(env.jwtSecret)) {
+    problems.push('JWT_SECRET must not be a placeholder value in production');
+  }
   env.jwtExpiresIn = str(source, 'JWT_EXPIRES_IN', '1h');
   if (env.jwtExpiresIn !== 'never' && !/^\d+[smhd]$/.test(env.jwtExpiresIn)) {
     problems.push('JWT_EXPIRES_IN must look like 15m, 12h, 1d, or never');
@@ -117,6 +120,11 @@ function loadEnv(raw) {
   env.rateLimitAuthMax = push(() => int(source, 'RATE_LIMIT_AUTH_MAX', 20, { min: 1 }), 20);
   env.rateLimitEnrollMax = push(() => int(source, 'RATE_LIMIT_ENROLL_MAX', 10, { min: 1 }), 10);
   env.rateLimitIngestMax = push(() => int(source, 'RATE_LIMIT_INGEST_MAX', 300, { min: 1 }), 300);
+  env.rateLimitApiMax = push(() => int(source, 'RATE_LIMIT_API_MAX', 300, { min: 1 }), 300);
+
+  // Enable when running behind a reverse proxy (nginx, Docker ingress) so
+  // req.ip and audit logs record the real client, not the proxy address.
+  env.trustProxy = push(() => bool(source, 'TRUST_PROXY', false), false);
 
   env.metricsRetentionDays = push(() => int(source, 'METRICS_RETENTION_DAYS', 14, { min: 1, max: 3650 }), 14);
   env.processEventRetentionDays = push(

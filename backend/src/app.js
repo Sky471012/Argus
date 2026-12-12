@@ -4,6 +4,7 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const { ApiError, notFound, payloadTooLarge } = require('./lib/errors');
+const { makeLimiter } = require('./middleware/rateLimit');
 const { createAuthRouter } = require('./routes/auth');
 const { createOrgRouter } = require('./routes/org');
 const { createUserRouter } = require('./routes/users');
@@ -69,6 +70,7 @@ function healthHandler(db) {
 function createApp({ env, logger, db }) {
   const app = express();
   app.disable('x-powered-by');
+  if (env.trustProxy) app.set('trust proxy', 1);
   app.use(helmet());
   app.use(cors(corsOptions(env)));
   // verify keeps the raw bytes so device signatures can be checked over
@@ -89,6 +91,13 @@ function createApp({ env, logger, db }) {
   app.use(requestLogger(logger));
 
   app.get('/api/health', healthHandler(db));
+
+  // Catch-all budget for every API route (auth/enroll/ingest have their own
+  // stricter limiters mounted below and count against both).
+  app.use(
+    '/api',
+    makeLimiter({ windowMs: env.rateLimitWindowMs, max: env.rateLimitApiMax, name: 'api' })
+  );
 
   app.use('/api/auth', createAuthRouter({ env, logger }));
   app.use('/api/org', createOrgRouter({ env, logger }));

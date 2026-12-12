@@ -22,6 +22,8 @@ function makeTestEnv(overrides = {}) {
     rateLimitAuthMax: 1000,
     rateLimitEnrollMax: 1000,
     rateLimitIngestMax: 10000,
+    rateLimitApiMax: 10000,
+    trustProxy: false,
     enrollTokenTtlMin: 10,
     deviceClockSkewSec: 300,
     jobMaxAttempts: 5,
