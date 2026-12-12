@@ -11,6 +11,8 @@ const { createAuditRouter } = require('./routes/audit');
 const { createEnrollmentRouter } = require('./routes/enrollments');
 const { createAgentRouter } = require('./routes/agent');
 const { createDeviceRouter } = require('./routes/devices');
+const { createRuleRouter } = require('./routes/rules');
+const { createAlertRouter } = require('./routes/alerts');
 
 function requestLogger(logger) {
   return (req, res, next) => {
@@ -95,6 +97,8 @@ function createApp({ env, logger, db }) {
   app.use('/api/enrollments', createEnrollmentRouter({ env, logger }));
   app.use('/api/agent', createAgentRouter({ env, logger }));
   app.use('/api/devices', createDeviceRouter({ env, logger }));
+  app.use('/api/rules', createRuleRouter({ env, logger }));
+  app.use('/api/alerts', createAlertRouter({ env, logger }));
 
   app.use((req, res, next) => next(notFound(`No route for ${req.method} ${req.path}`)));
 

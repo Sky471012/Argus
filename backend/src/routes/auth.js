@@ -90,6 +90,15 @@ function createAuthRouter({ env, logger }) {
         ip: req.ip,
       });
 
+      // Seed sensible default detection rules for the new org (non-fatal —
+      // an empty rule set must never block registration).
+      try {
+        const { seedDefaultRules } = require('../detection/defaultRules');
+        await seedDefaultRules({ orgId: org._id, userId: user._id, env });
+      } catch (err) {
+        logger.warn('default rule seeding failed', { err });
+      }
+
       logger.info('organization registered', { orgId: String(org._id), userId: String(user._id) });
       const token = signToken(env, user);
       res.status(201).json({

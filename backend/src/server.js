@@ -39,13 +39,19 @@ async function main() {
   // In-process job worker: drains ingestion jobs into metrics storage.
   const { Worker } = require('./worker/worker');
   const { makeHandlers } = require('./worker/handlers');
+  const { Evaluator } = require('./detection/evaluator');
+  const evaluator = new Evaluator({ logger: logger.child({ mod: 'detect' }) });
   const worker = new Worker({
     env,
     logger: logger.child({ mod: 'worker' }),
-    handlers: makeHandlers({ env }),
+    handlers: makeHandlers({ env, evaluator, logger: logger.child({ mod: 'detect' }) }),
   });
   worker.start();
   logger.info('job worker started', { pollMs: env.workerPollMs });
+
+  // Detection: periodic offline scan; per-sample rules run inside ingest.
+  evaluator.startOfflineWatch(15_000);
+  logger.info('detection evaluator started', { offlineScanMs: 15_000 });
 
   // Bound request/header times so slow or stuck clients cannot pin sockets.
   server.requestTimeout = 30000;
@@ -69,6 +75,7 @@ async function main() {
 
     // Stop claiming new jobs first; in-flight ticks finish on their own.
     worker.stop();
+    evaluator.stopOfflineWatch();
 
     const force = setTimeout(() => {
       logger.error('shutdown timed out, forcing exit');

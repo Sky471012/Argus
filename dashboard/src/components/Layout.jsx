@@ -19,6 +19,8 @@ export default function Layout() {
         <div className="brand">ARGUS</div>
         <nav>
           {canViewDevices && <NavLink to="/devices">Devices</NavLink>}
+          {canViewDevices && <NavLink to="/alerts">Alerts</NavLink>}
+          {canViewDevices && <NavLink to="/rules">Rules</NavLink>}
           {user.role === 'admin' && <NavLink to="/enrollments">Enrollments</NavLink>}
           {canViewAudit && <NavLink to="/audit">Audit</NavLink>}
         </nav>

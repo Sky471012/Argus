@@ -73,7 +73,7 @@ function validateTelemetry(body) {
  * Device-facing (agent) endpoints. No user JWT — enrollment uses the
  * single-use token, all later calls use Ed25519 request signatures.
  */
-function createAgentRouter({ env }) {
+function createAgentRouter({ env, logger }) {
   const router = express.Router();
   const enrollLimiter = makeLimiter({
     windowMs: env.rateLimitWindowMs,
@@ -167,6 +167,16 @@ function createAgentRouter({ env }) {
     asyncHandler(async (req, res) => {
       const lastSeenAt = new Date().toISOString();
       publish('device:seen', { orgId: req.orgId, deviceId: req.device.id, lastSeenAt });
+
+      // Device is back — close any live offline alerts (best effort; a
+      // detection hiccup must never fail the heartbeat itself).
+      try {
+        const { resolveOfflineAlerts } = require('../detection/evaluator');
+        await resolveOfflineAlerts({ orgId: req.orgId, deviceId: req.device.id });
+      } catch (err) {
+        if (logger) logger.warn('offline alert resolve failed', { err });
+      }
+
       res.json({
         ok: true,
         serverTime: new Date().toISOString(),

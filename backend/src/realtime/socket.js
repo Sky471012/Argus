@@ -68,6 +68,9 @@ function attachSocket(httpServer, { env, logger }) {
     subscribe('alert:new', ({ orgId, alert }) => {
       io.to(ORG_ROOM(orgId)).emit('alert:new', { alert });
     }),
+    subscribe('alert:updated', ({ orgId, alert }) => {
+      io.to(ORG_ROOM(orgId)).emit('alert:updated', { alert });
+    }),
   ];
 
   return {

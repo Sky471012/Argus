@@ -16,6 +16,11 @@ const ACTIONS = [
   'device.suspended',
   'device.resumed',
   'device.revoked',
+  'rule.created',
+  'rule.updated',
+  'rule.deleted',
+  'alert.acknowledged',
+  'alert.resolved',
 ];
 
 export default function Audit() {

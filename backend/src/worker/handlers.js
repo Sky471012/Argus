@@ -32,9 +32,17 @@ function sanitizeProcesses(list) {
  * Handler registry. Each handler receives (job, { env }) and must be
  * idempotent — jobs can be retried after partial failure.
  *
- * Phase 7 registers detection handlers here under new job types.
+ * Detection (Phase 7): after telemetry is stored, the evaluator checks it
+ * against the org's enabled rules. Detection failures are isolated — a
+ * rule bug must never block telemetry ingestion.
  */
-function makeHandlers({ env }) {
+function makeHandlers({ env, evaluator: evaluatorArg, logger } = {}) {
+  const { Evaluator } = require('../detection/evaluator');
+  const evaluator = evaluatorArg || new Evaluator({ logger });
+  const guard = (err) => {
+    if (logger) logger.error('detection evaluation failed', { err });
+  };
+
   return {
     'ingest.batch': async (job) => {
       // orgId/deviceId are top-level job fields; only the envelope is payload.
@@ -43,6 +51,7 @@ function makeHandlers({ env }) {
       const org = asObjectId(orgId);
       const device = asObjectId(deviceId);
       const storedPoints = [];
+      let storedProcesses = null;
 
       for (const item of items || []) {
         const at = new Date(item.collectedAt);
@@ -83,6 +92,7 @@ function makeHandlers({ env }) {
             },
             { upsert: true }
           );
+          storedProcesses = processes;
         } else if (item.type === 'system') {
           await SystemProfile.updateOne(
             { deviceId: device },
@@ -97,6 +107,14 @@ function makeHandlers({ env }) {
 
       if (storedPoints.length) {
         publish('metrics:new', { orgId: String(orgId), deviceId: String(deviceId), points: storedPoints });
+        await evaluator
+          .evaluateMetrics({ orgId: String(orgId), deviceId: String(deviceId), points: storedPoints })
+          .catch(guard);
+      }
+      if (storedProcesses) {
+        await evaluator
+          .evaluateProcesses({ orgId: String(orgId), deviceId: String(deviceId), processes: storedProcesses })
+          .catch(guard);
       }
     },
   };
