@@ -1,0 +1,27 @@
+# Render blueprint — free-tier backend.
+# In Render: New → Blueprint → connect the repo; it reads this file.
+# You will be prompted for MONGO_URI and CORS_ORIGINS (sync: false below).
+services:
+  - type: web
+    name: argus-backend
+    runtime: node
+    rootDir: backend
+    buildCommand: npm ci --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    instanceType: free
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "true"
+      - key: LOG_LEVEL
+        value: info
+      - key: JWT_EXPIRES_IN
+        value: never
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGO_URI
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false

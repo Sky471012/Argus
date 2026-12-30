@@ -1,6 +1,10 @@
 const TOKEN_KEY = 'argus.token';
 const USER_KEY = 'argus.user';
 
+// Same-origin by default (Vercel rewrites /api → backend). Set VITE_API_URL
+// at build time to point the dashboard straight at the backend instead.
+const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY);
 }
@@ -28,7 +32,7 @@ export function getStoredUser() {
  * Error carrying { status, code, details } on non-2xx responses.
  */
 export async function api(path, { method = 'GET', body, token = getToken() } = {}) {
-  const res = await fetch(path, {
+  const res = await fetch(API_BASE + path, {
     method,
     headers: {
       ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
