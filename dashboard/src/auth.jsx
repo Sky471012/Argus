@@ -29,10 +29,11 @@ export function AuthProvider({ children }) {
 
   async function login(email, password) {
     const res = await api('/api/auth/login', { method: 'POST', body: { email, password }, token: null });
-    setSession(res.token, res.user);
-    setUser(res.user);
+    const nextUser = { ...res.user, org: res.org };
+    setSession(res.token, nextUser);
+    setUser(nextUser);
     connectSocket();
-    return res.user;
+    return nextUser;
   }
 
   function logout() {

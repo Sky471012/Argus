@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
+import { Pagination, SearchBox, useListPage } from '../components/ListTools';
+import { IconList } from '../components/landing/icons';
 
 const ACTIONS = [
   '',
@@ -27,6 +29,7 @@ const ACTIONS = [
 export default function Audit() {
   const [items, setItems] = useState([]);
   const [action, setAction] = useState('');
+  const [query, setQuery] = useState('');
   const [error, setError] = useState(null);
 
   useEffect(() => {
@@ -36,9 +39,18 @@ export default function Audit() {
       .catch((err) => setError(err.message));
   }, [action]);
 
+  const { filtered, pageItems, page, totalPages, setPage, rangeLabel } = useListPage(
+    items,
+    query,
+    (e) =>
+      `${e.action} ${e.actorName || ''} ${e.actorType || ''} ${e.targetName || ''} ${e.targetType || ''} ${e.ip || ''} ${new Date(e.createdAt).toLocaleString()}`
+  );
+
   return (
     <>
-      <h1>Audit log</h1>
+      <h1>
+        <IconList width={20} height={20} className="page-title-icon" /> Audit log
+      </h1>
       {error && <div className="error-box">{error}</div>}
       <div className="toolbar">
         <select className="input" value={action} onChange={(e) => setAction(e.target.value)}>
@@ -48,7 +60,10 @@ export default function Audit() {
             </option>
           ))}
         </select>
-        <span className="muted">{items.length} entries</span>
+        <SearchBox value={query} onChange={setQuery} placeholder="Search action, actor, target, IP…" />
+        <span className="muted">
+          {filtered.length} of {items.length} entries
+        </span>
       </div>
       <div className="panel">
         <table>
@@ -62,7 +77,7 @@ export default function Audit() {
             </tr>
           </thead>
           <tbody>
-            {items.map((e) => (
+            {pageItems.map((e) => (
               <tr key={e.id}>
                 <td className="muted">{new Date(e.createdAt).toLocaleString()}</td>
                 <td className="mono">{e.action}</td>
@@ -75,16 +90,19 @@ export default function Audit() {
                 <td className="mono muted">{e.ip || '—'}</td>
               </tr>
             ))}
-            {items.length === 0 && (
+            {pageItems.length === 0 && (
               <tr>
                 <td colSpan={5} className="muted">
-                  No entries.
+                  {query ? 'No entries match.' : 'No entries.'}
                 </td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
+      {items.length > 0 && (
+        <Pagination page={page} totalPages={totalPages} setPage={setPage} rangeLabel={rangeLabel} />
+      )}
     </>
   );
 }

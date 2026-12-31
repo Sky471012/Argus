@@ -5,13 +5,15 @@ import { useAuth } from '../auth';
 import { connectSocket } from '../socket';
 import { formatSeen } from '../time';
 import StatusBadge from '../components/StatusBadge';
+import { Pagination, SearchBox, useListPage } from '../components/ListTools';
+import { IconMonitor } from '../components/landing/icons';
 
 export default function Devices() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [devices, setDevices] = useState([]);
   const [error, setError] = useState(null);
-  const [filter, setFilter] = useState('');
+  const [query, setQuery] = useState('');
   const isAdmin = user.role === 'admin';
 
   const load = useCallback(() => {
@@ -57,27 +59,22 @@ export default function Devices() {
     }
   }
 
-  const visible = devices.filter((d) => {
-    if (!filter) return true;
-    const hay = `${d.name} ${d.hostname || ''} ${d.os || ''}`.toLowerCase();
-    return hay.includes(filter.toLowerCase());
-  });
+  const { filtered, pageItems, page, totalPages, setPage, rangeLabel } = useListPage(
+    devices,
+    query,
+    (d) => `${d.name} ${d.hostname || ''} ${d.os || ''} ${d.status} ${d.agentVersion || ''}`
+  );
 
   return (
     <>
       <h1>
-        <span className="live-dot" title="live updates connected" /> Devices
+        <span className="live-dot" title="live updates connected" /><IconMonitor width={20} height={20} className="page-title-icon" /> Devices
       </h1>
       {error && <div className="error-box">{error}</div>}
       <div className="toolbar">
-        <input
-          className="input"
-          placeholder="Filter by name, host, OS…"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-        />
+        <SearchBox value={query} onChange={setQuery} placeholder="Search name, host, OS…" />
         <span className="muted">
-          {visible.length} of {devices.length}
+          {filtered.length} of {devices.length}
         </span>
       </div>
       <div className="panel">
@@ -93,7 +90,7 @@ export default function Devices() {
             </tr>
           </thead>
           <tbody>
-            {visible.map((d) => (
+            {pageItems.map((d) => (
               <tr key={d.id} className="clickable" onClick={() => navigate(`/devices/${d.id}`)}>
                 <td>
                   <strong>{d.name}</strong>
@@ -136,7 +133,7 @@ export default function Devices() {
                 )}
               </tr>
             ))}
-            {visible.length === 0 && (
+            {pageItems.length === 0 && (
               <tr>
                 <td colSpan={6} className="muted">
                   No devices match.
@@ -146,6 +143,9 @@ export default function Devices() {
           </tbody>
         </table>
       </div>
+      {devices.length > 0 && (
+        <Pagination page={page} totalPages={totalPages} setPage={setPage} rangeLabel={rangeLabel} />
+      )}
     </>
   );
 }

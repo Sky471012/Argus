@@ -4,8 +4,10 @@ import { useAuth } from '../../auth';
 import { LogoFull } from './Logo';
 import {
   IconActivity,
+  IconDashboard,
   IconDownload,
   IconInfo,
+  IconLogOut,
   IconMenu,
   IconShieldCheck,
   IconTerminal,
@@ -19,16 +21,19 @@ const SECTIONS = [
   { id: 'about', label: 'About', Icon: IconInfo },
 ];
 
-const DASH_ROUTES = ['/devices', '/alerts', '/rules', '/enrollments', '/audit'];
+function scrollToSectionHeading(id) {
+  const sec = document.getElementById(id);
+  const target = (sec && sec.querySelector('.lp-sec-head')) || sec;
+  if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const onLanding = location.pathname === '/';
-  const onDash = DASH_ROUTES.some((r) => location.pathname.startsWith(r));
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -44,16 +49,12 @@ export default function Navbar() {
   function goSection(e, id) {
     e.preventDefault();
     setOpen(false);
-    const scroll = () => {
-      const el = document.getElementById(id);
-      if (el) el.scrollIntoView({ behavior: 'smooth' });
-    };
     if (onLanding) {
-      scroll();
+      scrollToSectionHeading(id);
       window.history.replaceState(null, '', `#${id}`);
     } else {
       navigate('/');
-      window.setTimeout(scroll, 80);
+      window.setTimeout(() => scrollToSectionHeading(id), 80);
     }
   }
 
@@ -62,6 +63,34 @@ export default function Navbar() {
     e.preventDefault();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
+
+  function handleSignOut() {
+    logout();
+    setOpen(false);
+    navigate('/');
+  }
+
+  const authActions = user ? (
+    <>
+      <Link to="/devices" className="btn">
+        <IconDashboard width={14} height={14} />
+        Go to Dashboard
+      </Link>
+      <button type="button" className="btn btn-ghost" onClick={handleSignOut}>
+        <IconLogOut width={14} height={14} />
+        Sign out
+      </button>
+    </>
+  ) : (
+    <>
+      <Link to="/login" className="lp-nav-signin">
+        Sign In
+      </Link>
+      <Link to="/register" className="btn">
+        Get Started
+      </Link>
+    </>
+  );
 
   return (
     <header className={`lp-nav${scrolled ? ' is-scrolled' : ''}${open ? ' is-open' : ''}`}>
@@ -81,32 +110,16 @@ export default function Navbar() {
             Download
           </Link>
         </nav>
-        <div className="lp-nav-actions">
-          {!user && (
-            <>
-              <Link to="/login" className="lp-nav-signin">
-                Sign In
-              </Link>
-              <Link to="/register" className="btn">
-                Get Started
-              </Link>
-            </>
-          )}
-          {user && !onDash && (
-            <Link to="/devices" className="btn">
-              Go to Dashboard
-            </Link>
-          )}
-          <button
-            type="button"
-            className="lp-burger"
-            aria-label={open ? 'Close menu' : 'Open menu'}
-            aria-expanded={open}
-            onClick={() => setOpen((o) => !o)}
-          >
-            {open ? <IconX width={18} height={18} /> : <IconMenu width={18} height={18} />}
-          </button>
-        </div>
+        <div className="lp-nav-actions">{authActions}</div>
+        <button
+          type="button"
+          className="lp-burger"
+          aria-label={open ? 'Close menu' : 'Open menu'}
+          aria-expanded={open}
+          onClick={() => setOpen((o) => !o)}
+        >
+          {open ? <IconX width={18} height={18} /> : <IconMenu width={18} height={18} />}
+        </button>
       </div>
       <div className="lp-nav-mobile">
         {SECTIONS.map(({ id, label, Icon }) => (
@@ -119,25 +132,7 @@ export default function Navbar() {
           <IconDownload width={16} height={16} />
           Download Agent
         </Link>
-        {(!user || !onDash) && (
-          <div className="lp-nav-mobile-actions">
-            {!user && (
-              <>
-                <Link to="/login" className="lp-nav-signin">
-                  Sign In
-                </Link>
-                <Link to="/register" className="btn">
-                  Get Started
-                </Link>
-              </>
-            )}
-            {user && !onDash && (
-              <Link to="/devices" className="btn">
-                Go to Dashboard
-              </Link>
-            )}
-          </div>
-        )}
+        <div className="lp-nav-mobile-actions">{authActions}</div>
       </div>
     </header>
   );

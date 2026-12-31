@@ -69,6 +69,16 @@ export function IconDashboard(props) {
   );
 }
 
+export function IconMonitor(props) {
+  return (
+    <svg {...base} {...props}>
+      <rect x="2.5" y="4" width="19" height="13" rx="2" />
+      <path d="M12 17v4" />
+      <path d="M8.5 21h7" />
+    </svg>
+  );
+}
+
 export function IconPen(props) {
   return (
     <svg {...base} {...props}>
@@ -231,6 +241,16 @@ export function IconInfo(props) {
       <circle cx="12" cy="12" r="9" />
       <path d="M12 11v5" />
       <path d="M12 8h.01" />
+    </svg>
+  );
+}
+
+export function IconLogOut(props) {
+  return (
+    <svg {...base} {...props}>
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <path d="M16 17l5-5-5-5" />
+      <path d="M21 12H9" />
     </svg>
   );
 }

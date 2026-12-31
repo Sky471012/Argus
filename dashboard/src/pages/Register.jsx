@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
 import Navbar from '../components/landing/Navbar';
+import BgFX from '../components/landing/BgFX';
 import PasswordInput from '../components/PasswordInput';
 
 export default function Register() {
@@ -45,6 +46,7 @@ export default function Register() {
 
   return (
     <div className="landing auth-page">
+      <BgFX />
       <Navbar />
       <main className="auth-main">
         <form className="form panel" onSubmit={handleSubmit}>

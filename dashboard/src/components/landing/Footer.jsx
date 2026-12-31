@@ -9,11 +9,16 @@ export default function Footer() {
 
   function goSection(e, id) {
     e.preventDefault();
+    const scroll = () => {
+      const sec = document.getElementById(id);
+      const target = (sec && sec.querySelector('.lp-sec-head')) || sec;
+      if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
     if (onLanding) {
-      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+      scroll();
     } else {
       navigate('/');
-      window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' }), 80);
+      window.setTimeout(scroll, 80);
     }
   }
 

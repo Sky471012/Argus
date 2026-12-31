@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom';
 import Navbar from '../components/landing/Navbar';
 import Footer from '../components/landing/Footer';
 import Reveal from '../components/landing/Reveal';
+import BgFX from '../components/landing/BgFX';
 import { IconDownload, IconTerminal } from '../components/landing/icons';
 import '../landing.css';
 
@@ -100,6 +101,7 @@ const TROUBLE = [
 export default function Download() {
   return (
     <div className="landing">
+      <BgFX />
       <Navbar />
       <main className="lp-dl">
         <section className="lp-dl-hero" aria-labelledby="dl-title">

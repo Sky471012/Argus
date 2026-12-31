@@ -5,6 +5,7 @@ import { connectSocket } from '../socket';
 import { formatSeen } from '../time';
 import Chart from '../components/Chart';
 import StatusBadge from '../components/StatusBadge';
+import { IconMonitor } from '../components/landing/icons';
 
 export default function DeviceDetail() {
   const { id } = useParams();
@@ -91,6 +92,7 @@ export default function DeviceDetail() {
         <Link to="/devices">← Devices</Link>
       </p>
       <h1>
+        <IconMonitor width={20} height={20} className="page-title-icon" />
         {device.name} <StatusBadge status={device.status} />{' '}
         <span className="muted" style={{ fontWeight: 400, fontSize: 14 }}>
           {device.hostname || ''} · {device.os}

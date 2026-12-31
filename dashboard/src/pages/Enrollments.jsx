@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
+import { Pagination, SearchBox, useListPage } from '../components/ListTools';
+import { IconKey } from '../components/landing/icons';
 
 export default function Enrollments() {
   const [items, setItems] = useState([]);
@@ -7,6 +9,7 @@ export default function Enrollments() {
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [query, setQuery] = useState('');
 
   function load() {
     api('/api/enrollments')
@@ -50,9 +53,18 @@ export default function Enrollments() {
     }
   }
 
+  const { filtered, pageItems, page, totalPages, setPage, rangeLabel } = useListPage(
+    items,
+    query,
+    (t) =>
+      `${t.id} ${new Date(t.createdAt).toLocaleString()} ${new Date(t.expiresAt).toLocaleString()}`
+  );
+
   return (
     <>
-      <h1>Enrollments</h1>
+      <h1>
+        <IconKey width={20} height={20} className="page-title-icon" /> Enrollments
+      </h1>
       {error && <div className="error-box">{error}</div>}
 
       {rawToken && (
@@ -74,7 +86,10 @@ export default function Enrollments() {
         <button className="btn" onClick={createToken} disabled={busy}>
           {busy ? 'Creating…' : 'Create enrollment token'}
         </button>
-        <span className="muted">Tokens expire after 10 minutes and work exactly once.</span>
+        <SearchBox value={query} onChange={setQuery} placeholder="Search tokens…" />
+        <span className="muted">
+          {filtered.length} of {items.length} · tokens expire after 10 minutes and work exactly once.
+        </span>
       </div>
 
       <div className="panel">
@@ -87,7 +102,7 @@ export default function Enrollments() {
             </tr>
           </thead>
           <tbody>
-            {items.map((t) => (
+            {pageItems.map((t) => (
               <tr key={t.id}>
                 <td className="muted">{new Date(t.createdAt).toLocaleString()}</td>
                 <td className="muted">{new Date(t.expiresAt).toLocaleString()}</td>
@@ -98,16 +113,19 @@ export default function Enrollments() {
                 </td>
               </tr>
             ))}
-            {items.length === 0 && (
+            {pageItems.length === 0 && (
               <tr>
                 <td colSpan={3} className="muted">
-                  No outstanding invitations.
+                  {query ? 'No tokens match.' : 'No outstanding invitations.'}
                 </td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
+      {items.length > 0 && (
+        <Pagination page={page} totalPages={totalPages} setPage={setPage} rangeLabel={rangeLabel} />
+      )}
     </>
   );
 }

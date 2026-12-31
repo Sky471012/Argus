@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { useAuth } from '../auth';
+import { Pagination, SearchBox, useListPage } from '../components/ListTools';
+import { IconRadar } from '../components/landing/icons';
 
 const TYPES = ['threshold', 'process_match', 'device_offline'];
 const SEVERITIES = ['low', 'medium', 'high', 'critical'];
@@ -32,6 +34,7 @@ export default function Rules() {
   const isAdmin = user.role === 'admin';
   const [rules, setRules] = useState([]);
   const [error, setError] = useState(null);
+  const [query, setQuery] = useState('');
   const [form, setForm] = useState(null); // null = closed
   const [editingId, setEditingId] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -116,9 +119,17 @@ export default function Rules() {
     }
   }
 
+  const { filtered, pageItems, page, totalPages, setPage, rangeLabel } = useListPage(
+    rules,
+    query,
+    (r) => `${r.name} ${r.type} ${r.severity} ${r.description || ''} ${configSummary(r)}`
+  );
+
   return (
     <>
-      <h1>Detection rules</h1>
+      <h1>
+        <IconRadar width={20} height={20} className="page-title-icon" /> Detection rules
+      </h1>
       {error && <div className="error-box">{error}</div>}
       <div className="toolbar">
         {isAdmin && (
@@ -126,8 +137,10 @@ export default function Rules() {
             {form ? 'Cancel' : 'New rule'}
           </button>
         )}
+        <SearchBox value={query} onChange={setQuery} placeholder="Search name, type, description…" />
         <span className="muted">
           {rules.filter((r) => r.enabled).length} of {rules.length} enabled
+          {query && ` · ${filtered.length} match${filtered.length === 1 ? '' : 'es'}`}
         </span>
       </div>
 
@@ -281,7 +294,7 @@ export default function Rules() {
             </tr>
           </thead>
           <tbody>
-            {rules.map((r) => (
+            {pageItems.map((r) => (
               <tr key={r.id}>
                 <td>
                   <strong>{r.name}</strong>
@@ -312,16 +325,19 @@ export default function Rules() {
                 )}
               </tr>
             ))}
-            {rules.length === 0 && (
+            {pageItems.length === 0 && (
               <tr>
                 <td colSpan={6} className="muted">
-                  No rules.
+                  {query ? 'No rules match.' : 'No rules.'}
                 </td>
               </tr>
             )}
           </tbody>
         </table>
       </div>
+      {rules.length > 0 && (
+        <Pagination page={page} totalPages={totalPages} setPage={setPage} rangeLabel={rangeLabel} />
+      )}
     </>
   );
 }

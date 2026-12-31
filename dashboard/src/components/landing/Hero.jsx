@@ -146,7 +146,6 @@ function HeroVisual() {
 
 export default function Hero() {
   const { user } = useAuth();
-  const exploreTo = user ? '/devices' : '/login';
 
   return (
     <section className="lp-hero" aria-labelledby="hero-title">
@@ -169,11 +168,8 @@ export default function Hero() {
         </Reveal>
         <Reveal delay={240}>
           <div className="lp-hero-cta">
-            <Link to="/register" className="btn lp-btn-lg">
+            <Link to={user ? '/devices' : '/login'} className="btn lp-btn-lg">
               Get Started
-            </Link>
-            <Link to={exploreTo} className="btn btn-ghost lp-btn-lg">
-              Explore Dashboard
             </Link>
           </div>
           <p className="lp-hero-note">

@@ -2,6 +2,8 @@ import { Fragment, useCallback, useEffect, useState } from 'react';
 import { api } from '../api';
 import { connectSocket } from '../socket';
 import { formatSeen } from '../time';
+import { Pagination, SearchBox, useListPage } from '../components/ListTools';
+import { IconBell } from '../components/landing/icons';
 
 const SEVERITIES = ['low', 'medium', 'high', 'critical'];
 const STATUSES = ['open', 'acknowledged', 'resolved'];
@@ -15,6 +17,7 @@ export default function Alerts() {
   const [counts, setCounts] = useState({ open: 0, acknowledged: 0, resolved: 0 });
   const [status, setStatus] = useState('open');
   const [severity, setSeverity] = useState('');
+  const [query, setQuery] = useState('');
   const [error, setError] = useState(null);
   const [busyId, setBusyId] = useState(null);
   const [expandedId, setExpandedId] = useState(null);
@@ -71,11 +74,17 @@ export default function Alerts() {
   }
 
   const total = counts.open + counts.acknowledged + counts.resolved;
+  const { filtered, pageItems, page, totalPages, setPage, rangeLabel } = useListPage(
+    items,
+    query,
+    (a) =>
+      `${a.severity} ${a.ruleName} ${a.type} ${a.deviceName || ''} ${a.message} ${a.status}`
+  );
 
   return (
     <>
       <h1>
-        <span className="live-dot" title="live updates connected" /> Alerts
+        <span className="live-dot" title="live updates connected" /> <IconBell width={20} height={20} className="page-title-icon" /> Alerts
       </h1>
       {error && <div className="error-box">{error}</div>}
       <div className="toolbar">
@@ -96,6 +105,10 @@ export default function Alerts() {
             </option>
           ))}
         </select>
+        <SearchBox value={query} onChange={setQuery} placeholder="Search rule, device, message…" />
+        <span className="muted">
+          {filtered.length} of {items.length}
+        </span>
       </div>
       <div className="panel">
         <table>
@@ -112,7 +125,7 @@ export default function Alerts() {
             </tr>
           </thead>
           <tbody>
-            {items.map((a) => (
+            {pageItems.map((a) => (
               <Fragment key={a.id}>
                 <tr
                   className="clickable"
@@ -194,7 +207,7 @@ export default function Alerts() {
                 )}
               </Fragment>
             ))}
-            {items.length === 0 && (
+            {pageItems.length === 0 && (
               <tr>
                 <td colSpan={8} className="muted">
                   No alerts match.
@@ -204,6 +217,9 @@ export default function Alerts() {
           </tbody>
         </table>
       </div>
+      {items.length > 0 && (
+        <Pagination page={page} totalPages={totalPages} setPage={setPage} rangeLabel={rangeLabel} />
+      )}
     </>
   );
 }
