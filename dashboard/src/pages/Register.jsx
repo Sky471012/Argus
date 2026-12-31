@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
+import Navbar from '../components/landing/Navbar';
 import PasswordInput from '../components/PasswordInput';
 
 export default function Register() {
@@ -43,49 +44,54 @@ export default function Register() {
   }
 
   return (
-    <form className="form panel" onSubmit={handleSubmit}>
-      <h1>ARGUS</h1>
-      <p className="muted">Create your organization account</p>
-      <label htmlFor="name">Your name</label>
-      <input id="name" className="input" value={form.name} onChange={set('name')} required maxLength={80} />
-      <label htmlFor="orgName">Organization</label>
-      <input
-        id="orgName"
-        className="input"
-        value={form.orgName}
-        onChange={set('orgName')}
-        required
-        maxLength={80}
-        placeholder="e.g. Acme Corp"
-      />
-      <label htmlFor="email">Email</label>
-      <input
-        id="email"
-        className="input"
-        type="email"
-        autoComplete="username"
-        value={form.email}
-        onChange={set('email')}
-        required
-      />
-      <label htmlFor="password">Password</label>
-      <PasswordInput
-        id="password"
-        autoComplete="new-password"
-        value={form.password}
-        onChange={set('password')}
-        required
-        minLength={8}
-      />
-      <div style={{ marginTop: 18 }}>
-        <button className="btn" type="submit" disabled={busy}>
-          {busy ? 'Creating…' : 'Create account'}
-        </button>
-      </div>
-      {error && <div className="error-box">{error}</div>}
-      <p className="muted" style={{ marginTop: 14 }}>
-        Already have an account? <Link to="/login">Sign in</Link>
-      </p>
-    </form>
+    <div className="landing auth-page">
+      <Navbar />
+      <main className="auth-main">
+        <form className="form panel" onSubmit={handleSubmit}>
+          <h1>ARGUS</h1>
+          <p className="muted">Create your organization account</p>
+          <label htmlFor="name">Your name</label>
+          <input id="name" className="input" value={form.name} onChange={set('name')} required maxLength={80} />
+          <label htmlFor="orgName">Organization</label>
+          <input
+            id="orgName"
+            className="input"
+            value={form.orgName}
+            onChange={set('orgName')}
+            required
+            maxLength={80}
+            placeholder="e.g. Acme Corp"
+          />
+          <label htmlFor="email">Email</label>
+          <input
+            id="email"
+            className="input"
+            type="email"
+            autoComplete="username"
+            value={form.email}
+            onChange={set('email')}
+            required
+          />
+          <label htmlFor="password">Password</label>
+          <PasswordInput
+            id="password"
+            autoComplete="new-password"
+            value={form.password}
+            onChange={set('password')}
+            required
+            minLength={8}
+          />
+          <div style={{ marginTop: 18 }}>
+            <button className="btn" type="submit" disabled={busy}>
+              {busy ? 'Creating…' : 'Create account'}
+            </button>
+          </div>
+          {error && <div className="error-box">{error}</div>}
+          <p className="muted" style={{ marginTop: 14 }}>
+            Already have an account? <Link to="/login">Sign in</Link>
+          </p>
+        </form>
+      </main>
+    </div>
   );
 }

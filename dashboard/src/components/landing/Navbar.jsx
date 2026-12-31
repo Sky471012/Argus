@@ -2,14 +2,24 @@ import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../auth';
 import { LogoFull } from './Logo';
-import { IconMenu, IconX } from './icons';
+import {
+  IconActivity,
+  IconDownload,
+  IconInfo,
+  IconMenu,
+  IconShieldCheck,
+  IconTerminal,
+  IconX,
+} from './icons';
 
 const SECTIONS = [
-  { id: 'features', label: 'Features' },
-  { id: 'how-it-works', label: 'How It Works' },
-  { id: 'security', label: 'Security' },
-  { id: 'about', label: 'About' },
+  { id: 'features', label: 'Features', Icon: IconActivity },
+  { id: 'how-it-works', label: 'How It Works', Icon: IconTerminal },
+  { id: 'security', label: 'Security', Icon: IconShieldCheck },
+  { id: 'about', label: 'About', Icon: IconInfo },
 ];
+
+const DASH_ROUTES = ['/devices', '/alerts', '/rules', '/enrollments', '/audit'];
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
@@ -18,6 +28,7 @@ export default function Navbar() {
   const location = useLocation();
   const navigate = useNavigate();
   const onLanding = location.pathname === '/';
+  const onDash = DASH_ROUTES.some((r) => location.pathname.startsWith(r));
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -56,25 +67,36 @@ export default function Navbar() {
     <header className={`lp-nav${scrolled ? ' is-scrolled' : ''}${open ? ' is-open' : ''}`}>
       <div className="lp-nav-inner">
         <Link to="/" className="lp-nav-brand" onClick={goHome} aria-label="Argus home">
-          <LogoFull height={26} />
+          <LogoFull height={24} />
         </Link>
         <nav className="lp-nav-links" aria-label="Primary">
-          {SECTIONS.map((s) => (
-            <a key={s.id} href={`#${s.id}`} onClick={(e) => goSection(e, s.id)}>
-              {s.label}
+          {SECTIONS.map(({ id, label, Icon }) => (
+            <a key={id} href={`#${id}`} onClick={(e) => goSection(e, id)}>
+              <Icon width={15} height={15} />
+              {label}
             </a>
           ))}
-          <Link to="/download" className="lp-nav-download">
+          <Link to="/download">
+            <IconDownload width={15} height={15} />
             Download
           </Link>
         </nav>
         <div className="lp-nav-actions">
-          <Link to="/login" className="lp-nav-signin">
-            Sign In
-          </Link>
-          <Link to="/register" className="btn lp-btn-nav">
-            Get Started
-          </Link>
+          {!user && (
+            <>
+              <Link to="/login" className="lp-nav-signin">
+                Sign In
+              </Link>
+              <Link to="/register" className="btn">
+                Get Started
+              </Link>
+            </>
+          )}
+          {user && !onDash && (
+            <Link to="/devices" className="btn">
+              Go to Dashboard
+            </Link>
+          )}
           <button
             type="button"
             className="lp-burger"
@@ -87,22 +109,34 @@ export default function Navbar() {
         </div>
       </div>
       <div className="lp-nav-mobile">
-        {SECTIONS.map((s) => (
-          <a key={s.id} href={`#${s.id}`} onClick={(e) => goSection(e, s.id)}>
-            {s.label}
+        {SECTIONS.map(({ id, label, Icon }) => (
+          <a key={id} href={`#${id}`} onClick={(e) => goSection(e, id)}>
+            <Icon width={16} height={16} />
+            {label}
           </a>
         ))}
-        <Link to="/download">Download Agent</Link>
-        <Link to="/login" className="lp-nav-signin">
-          Sign In
+        <Link to="/download">
+          <IconDownload width={16} height={16} />
+          Download Agent
         </Link>
-        <Link to="/register" className="btn">
-          Get Started
-        </Link>
-        {user && (
-          <Link to="/devices" className="lp-nav-console">
-            Open console →
-          </Link>
+        {(!user || !onDash) && (
+          <div className="lp-nav-mobile-actions">
+            {!user && (
+              <>
+                <Link to="/login" className="lp-nav-signin">
+                  Sign In
+                </Link>
+                <Link to="/register" className="btn">
+                  Get Started
+                </Link>
+              </>
+            )}
+            {user && !onDash && (
+              <Link to="/devices" className="btn">
+                Go to Dashboard
+              </Link>
+            )}
+          </div>
         )}
       </div>
     </header>

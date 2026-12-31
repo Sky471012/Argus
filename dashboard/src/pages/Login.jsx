@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../auth';
+import Navbar from '../components/landing/Navbar';
 import PasswordInput from '../components/PasswordInput';
 
 export default function Login() {
@@ -32,36 +33,41 @@ export default function Login() {
   }
 
   return (
-    <form className="form panel" onSubmit={handleSubmit}>
-      <h1>ARGUS</h1>
-      <p className="muted">Sign in to the monitoring console</p>
-      <label htmlFor="email">Email</label>
-      <input
-        id="email"
-        className="input"
-        type="email"
-        autoComplete="username"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        required
-      />
-      <label htmlFor="password">Password</label>
-      <PasswordInput
-        id="password"
-        autoComplete="current-password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        required
-      />
-      <div style={{ marginTop: 18 }}>
-        <button className="btn" type="submit" disabled={busy}>
-          {busy ? 'Signing in…' : 'Sign in'}
-        </button>
-      </div>
-      {error && <div className="error-box">{error}</div>}
-      <p className="muted" style={{ marginTop: 14 }}>
-        No account yet? <Link to="/register">Create one</Link>
-      </p>
-    </form>
+    <div className="landing auth-page">
+      <Navbar />
+      <main className="auth-main">
+        <form className="form panel" onSubmit={handleSubmit}>
+          <h1>ARGUS</h1>
+          <p className="muted">Sign in to the monitoring console</p>
+          <label htmlFor="email">Email</label>
+          <input
+            id="email"
+            className="input"
+            type="email"
+            autoComplete="username"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+          />
+          <label htmlFor="password">Password</label>
+          <PasswordInput
+            id="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+          <div style={{ marginTop: 18 }}>
+            <button className="btn" type="submit" disabled={busy}>
+              {busy ? 'Signing in…' : 'Sign in'}
+            </button>
+          </div>
+          {error && <div className="error-box">{error}</div>}
+          <p className="muted" style={{ marginTop: 14 }}>
+            No account yet? <Link to="/register">Create one</Link>
+          </p>
+        </form>
+      </main>
+    </div>
   );
 }
